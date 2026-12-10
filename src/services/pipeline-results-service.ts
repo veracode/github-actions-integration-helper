@@ -47,13 +47,13 @@ async function preparePipelineResultsNonWorkflowApp(inputs: Inputs): Promise<num
   try {
     const data = await fs.readFile(pipeline_results_file, 'utf-8');
     veracodePipelineResult = JSON.parse(data);
-    findingsArray = veracodePipelineResult.findings;
+    findingsArray = veracodePipelineResult.findings || [];
     if (pipelineScanFlawFilter.includes('policy'))
       filteredPipelineFinding = findingsArray;
     else {
       const filteredData = await fs.readFile(filtered_pipeline_results_file, 'utf-8');
       filteredVeracodePipelineResult = JSON.parse(filteredData);
-      filteredPipelineFinding = filteredVeracodePipelineResult.findings;
+      filteredPipelineFinding = filteredVeracodePipelineResult.findings || [];
     }
   } catch (error) {
     core.debug(`Error reading or parsing filtered_results.json:${error}`);
@@ -251,7 +251,10 @@ export async function preparePipelineResults(inputs: Inputs): Promise<void> {
   try {
     const data = await fs.readFile(inputs.filtered_results_file, 'utf-8');
     const parsedData: VeracodePipelineResult.ResultsData = JSON.parse(data);
-    findingsArray = parsedData.findings;
+    findingsArray = parsedData.findings || [];
+    if (!parsedData.findings) {
+      core.info('No vulnerabilities found in scan results');
+    }
     veracodePipelineResult = JSON.parse(data);
   } catch (error) {
     core.debug(`Error reading or parsing filtered_results.json:${error}`);
@@ -405,7 +408,7 @@ export async function preparePipelineResults(inputs: Inputs): Promise<void> {
     const maxNumberOfAnnotations = 50;
 
      //Failing the build if there are vulneribilities 
-      if(filteredFindingsArray.length !== policyFindings.length && inputs.fail_checks_on_policy == true ){
+      if((policyFindings.length === 0 || filteredFindingsArray.length <= policyFindings.length) && inputs.fail_checks_on_policy == true){
         core.setFailed('Vulneribilities detected in the Repository')
        }
 
